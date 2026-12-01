@@ -1,12 +1,136 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import {
+  ScrollView,
+  Text,
+  StyleSheet,
+  View,
+  TouchableOpacity,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 
-export const EditProfileScreen = () => (
-  <View style={styles.c}>
-    <Text>EditProfileScreen - stub</Text>
-  </View>
-);
+import { useCalculatorVM } from '../../viewmodels/useCalculatorVM';
+import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
+import { theme } from '../../constants/theme';
+import { ActivityLevel, Gender, Goal } from '../../types';
+
+export const EditProfileScreen = () => {
+  const navigation = useNavigation<any>();
+  const formData = useCalculatorVM((s) => s.formData);
+  const setField = useCalculatorVM((s) => s.setField);
+  const calculate = useCalculatorVM((s) => s.calculate);
+  const loadFromProfile = useCalculatorVM((s) => s.loadFromProfile);
+  const isSaving = useCalculatorVM((s) => s.isSaving);
+
+  useEffect(() => {
+    void loadFromProfile();
+  }, [loadFromProfile]);
+
+  const handleSave = async () => {
+    await calculate();
+    navigation.goBack();
+  };
+
+  const activityEntries = Object.entries(ActivityLevel).filter(([k]) =>
+    isNaN(Number(k))
+  );
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.sectionLabel}>Пол</Text>
+      <View style={styles.row}>
+        <TouchableOpacity
+          style={[styles.chip, formData.gender === Gender.MALE && styles.chipActive]}
+          onPress={() => setField('gender', Gender.MALE)}
+        >
+          <Text>Мужской</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.chip, formData.gender === Gender.FEMALE && styles.chipActive]}
+          onPress={() => setField('gender', Gender.FEMALE)}
+        >
+          <Text>Женский</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Input
+        label="Возраст"
+        value={String(formData.age)}
+        onChangeText={(v) => setField('age', Number(v) || 0)}
+        keyboardType="numeric"
+      />
+      <Input
+        label="Рост (см)"
+        value={String(formData.height)}
+        onChangeText={(v) => setField('height', Number(v) || 0)}
+        keyboardType="numeric"
+      />
+      <Input
+        label="Вес (кг)"
+        value={String(formData.weight)}
+        onChangeText={(v) => setField('weight', Number(v) || 0)}
+        keyboardType="numeric"
+      />
+
+      <Text style={styles.sectionLabel}>Уровень активности</Text>
+      <View style={styles.row}>
+        {activityEntries.map(([name, value]) => (
+          <TouchableOpacity
+            key={name}
+            style={[styles.chip, formData.activityLevel === value && styles.chipActive]}
+            onPress={() => setField('activityLevel', value as ActivityLevel)}
+          >
+            <Text style={{ fontSize: 12 }}>{name}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Text style={styles.sectionLabel}>Цель</Text>
+      <View style={styles.row}>
+        {Object.entries(Goal).map(([name, value]) => (
+          <TouchableOpacity
+            key={name}
+            style={[styles.chip, formData.goal === value && styles.chipActive]}
+            onPress={() => setField('goal', value)}
+          >
+            <Text style={{ fontSize: 12 }}>{name}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Button title="Сохранить и пересчитать" onPress={handleSave} isLoading={isSaving} />
+    </ScrollView>
+  );
+};
 
 const styles = StyleSheet.create({
-  c: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  container: {
+    flex: 1,
+    padding: theme.spacing.m,
+    backgroundColor: theme.colors.bg,
+  },
+  sectionLabel: {
+    fontSize: theme.fontSize.m,
+    color: theme.colors.textMuted,
+    marginBottom: theme.spacing.s,
+    marginTop: theme.spacing.s,
+  },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: theme.spacing.m,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: theme.radius.l,
+    backgroundColor: theme.colors.border,
+    marginRight: theme.spacing.s,
+    marginBottom: theme.spacing.s,
+  },
+  chipActive: {
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
 });
