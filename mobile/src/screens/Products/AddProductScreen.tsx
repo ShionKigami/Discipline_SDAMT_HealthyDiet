@@ -1,12 +1,133 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, Text, StyleSheet, Alert } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 
-export const AddProductScreen = () => (
-  <View style={styles.c}>
-    <Text>AddProductScreen - stub</Text>
-  </View>
-);
+import { useProductVM } from '../../viewmodels/useProductVM';
+import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
+import { theme } from '../../constants/theme';
+
+export const AddProductScreen = () => {
+  const navigation = useNavigation<any>();
+  const addProduct = useProductVM((s) => s.addProduct);
+  const checkDuplicate = useProductVM((s) => s.checkDuplicate);
+  const isSaving = useProductVM((s) => s.isSaving);
+
+  const [form, setForm] = useState({
+    name: '',
+    brand: '',
+    barcode: '',
+    calories: '',
+    protein: '',
+    fat: '',
+    carbs: '',
+    fiber: '',
+  });
+
+  const update = (key: keyof typeof form, value: string) => {
+    setForm({ ...form, [key]: value });
+  };
+
+  const doSave = async () => {
+    await addProduct({
+      name: form.name.trim(),
+      brand: form.brand.trim() || undefined,
+      barcode: form.barcode.trim() || undefined,
+      calories: Number(form.calories) || 0,
+      protein: Number(form.protein) || 0,
+      fat: Number(form.fat) || 0,
+      carbs: Number(form.carbs) || 0,
+      fiber: Number(form.fiber) || 0,
+    });
+    navigation.goBack();
+  };
+
+  const handleSave = async () => {
+    if (!form.name.trim() || !form.calories) {
+      Alert.alert('Ошибка', 'Укажите название и калорийность');
+      return;
+    }
+
+    const duplicate = await checkDuplicate(form.name);
+    if (duplicate.exists && duplicate.candidates.length > 0) {
+      Alert.alert(
+        'Похожий продукт уже есть',
+        `В базе уже есть: ${duplicate.candidates[0].name}. Всё равно добавить?`,
+        [
+          { text: 'Отмена', style: 'cancel' },
+          { text: 'Добавить', onPress: doSave },
+        ]
+      );
+      return;
+    }
+
+    await doSave();
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Input label="Название" value={form.name} onChangeText={(v) => update('name', v)} />
+      <Input label="Бренд (опционально)" value={form.brand} onChangeText={(v) => update('brand', v)} />
+      <Input
+        label="Штрих-код (опционально)"
+        value={form.barcode}
+        onChangeText={(v) => update('barcode', v)}
+        keyboardType="numeric"
+      />
+
+      <Text style={styles.sectionLabel}>Пищевая ценность на 100 г</Text>
+      <Input
+        label="Калории, ккал"
+        value={form.calories}
+        onChangeText={(v) => update('calories', v)}
+        keyboardType="numeric"
+      />
+      <Input
+        label="Белки, г"
+        value={form.protein}
+        onChangeText={(v) => update('protein', v)}
+        keyboardType="numeric"
+      />
+      <Input
+        label="Жиры, г"
+        value={form.fat}
+        onChangeText={(v) => update('fat', v)}
+        keyboardType="numeric"
+      />
+      <Input
+        label="Углеводы, г"
+        value={form.carbs}
+        onChangeText={(v) => update('carbs', v)}
+        keyboardType="numeric"
+      />
+      <Input
+        label="Клетчатка, г (опционально)"
+        value={form.fiber}
+        onChangeText={(v) => update('fiber', v)}
+        keyboardType="numeric"
+      />
+
+      <Button
+        title={isSaving ? 'Сохранение...' : 'Добавить продукт'}
+        onPress={handleSave}
+        isLoading={isSaving}
+      />
+    </ScrollView>
+  );
+};
 
 const styles = StyleSheet.create({
-  c: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  container: {
+    flex: 1,
+    padding: theme.spacing.m,
+    backgroundColor: theme.colors.bg,
+  },
+  sectionLabel: {
+    fontSize: theme.fontSize.s,
+    color: theme.colors.textLight,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginTop: theme.spacing.m,
+    marginBottom: theme.spacing.s,
+  },
 });
