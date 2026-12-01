@@ -1,13 +1,29 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-export const App = () => (
-  <View style={styles.container}>
-    <Text style={styles.text}>Smart Nutrition — boot OK</Text>
-  </View>
-);
+import { DatabaseProvider } from './providers/DatabaseProvider';
+import { AuthProvider } from './providers/AuthProvider';
+import { SyncProvider } from './providers/SyncProvider';
+import { RootNavigator } from '../navigation/RootNavigator';
+import { seedDatabase } from '../database/seed';
 
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' },
-  text: { fontSize: 18, color: '#2e7d32' },
-});
+export const App = () => {
+  useEffect(() => {
+    void seedDatabase();
+  }, []);
+
+  return (
+    <SafeAreaProvider>
+      <DatabaseProvider>
+        <AuthProvider>
+          <SyncProvider>
+            <NavigationContainer>
+              <RootNavigator />
+            </NavigationContainer>
+          </SyncProvider>
+        </AuthProvider>
+      </DatabaseProvider>
+    </SafeAreaProvider>
+  );
+};
