@@ -1,5 +1,6 @@
 import { apiClient, OFFLINE_MODE } from './client';
 import { authService, LocalUser } from '../auth/authService';
+import { tokenService } from '../auth/tokenService';
 
 export interface AuthApiResult {
   user: LocalUser;
@@ -12,6 +13,7 @@ export const authApi = {
       return authService.login(email, password);
     }
     const { data } = await apiClient.post('/auth/login', { email, password });
+    if (data?.token) await tokenService.saveToken(data.token);
     return data;
   },
 
@@ -28,6 +30,7 @@ export const authApi = {
       password,
       profile,
     });
+    if (data?.token) await tokenService.saveToken(data.token);
     return data;
   },
 
@@ -45,6 +48,7 @@ export const authApi = {
     if (OFFLINE_MODE) {
       return authService.logout();
     }
+    await tokenService.removeToken();
     await authService.logout();
   },
 };

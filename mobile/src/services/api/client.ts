@@ -1,16 +1,13 @@
 import axios from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/**
- * Флаг офлайн-режима.
- * - true  — приложение работает без бэкенда (локально)
- * - false — запросы идут на API_URL
- * Переключается ОДНОЙ строкой при появлении бэкенда.
- */
-export const OFFLINE_MODE = true;
+export const OFFLINE_MODE = false;
 
 export const API_URL =
   (typeof process !== 'undefined' && (process as any).env?.API_URL) ||
   'http://localhost:3000/api';
+
+const TOKEN_KEY = '@sn/auth/token';
 
 export class OfflineError extends Error {
   constructor(message = 'Offline mode: network call blocked') {
@@ -23,6 +20,21 @@ export const apiClient = axios.create({
   baseURL: API_URL,
   timeout: 10000,
   headers: { 'Content-Type': 'application/json' },
+});
+
+// Автоматически подставляем токен в Authorization
+apiClient.interceptors.request.use(async (config) => {
+  if (OFFLINE_MODE) return config;
+  try {
+    const token = await AsyncStorage.getItem(TOKEN_KEY);
+    if (token) {
+      config.headers = config.headers ?? {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // ignore
+  }
+  return config;
 });
 
 apiClient.interceptors.response.use(
