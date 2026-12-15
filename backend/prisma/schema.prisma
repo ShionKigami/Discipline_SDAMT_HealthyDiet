@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile      Profile?
+  products     Product[]
+  recipes      Recipe[]
+  diaryEntries DiaryEntry[]
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  gender         String
+  age            Int
+  height         Float
+  weight         Float
+  activityLevel  Float
+  goal           String
+  targetCalories Float?
+  targetProtein  Float?
+  targetFat       Float?
+  targetCarbs    Float?
+  targetFiber    Float?
+  targetVitamins Json?
+  targetMinerals Json?
+  exclusions     Json?
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  brand     String?
+  barcode   String?  @unique
+  calories  Float
+  protein   Float
+  fat       Float
+  carbs     Float
+  fiber     Float?
+  vitamins  Json?
+  minerals  Json?
+  isGlobal  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([name])
+}
+
+model Recipe {
+  id           String   @id @default(cuid())
+  name         String
+  ingredients  Json
+  steps        String?
+  totalWeight  Float
+  calories     Float
+  protein      Float
+  fat          Float
+  carbs        Float
+  isPublished  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([name])
+}
+
+model DiaryEntry {
+  id        String   @id @default(cuid())
+  date      String
+  mealType  String?
+  weight    Float
+  calories  Float
+  protein   Float
+  fat       Float
+  carbs     Float
+  productId String?
+  recipeId  String?
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([date])
+}
