@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
 }
 
 model User {
@@ -64,17 +64,17 @@ model Product {
 }
 
 model Recipe {
-  id           String   @id @default(cuid())
-  name         String
-  ingredients  Json
-  steps        String?
-  totalWeight  Float
-  calories     Float
-  protein      Float
-  fat          Float
-  carbs        Float
-  isPublished  Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id          String   @id @default(cuid())
+  name        String
+  ingredients Json
+  steps       String?
+  totalWeight Float
+  calories    Float
+  protein     Float
+  fat         Float
+  carbs       Float
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
