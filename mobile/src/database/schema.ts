@@ -20,7 +20,7 @@ export const schema = appSchema({
         { name: 'target_vitamins', type: 'string', isOptional: true },
         { name: 'target_minerals', type: 'string', isOptional: true },
         { name: 'exclusions', type: 'string', isOptional: true },
-        { name: 'updated_at', type: 'number', isOptional: true },
+        { name: 'updated_at', type: 'number' },
       ],
     }),
     tableSchema({
