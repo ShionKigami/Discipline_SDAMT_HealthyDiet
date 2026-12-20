@@ -16,7 +16,7 @@ export const syncDatabase = async (): Promise<void> => {
     });
   } catch (e) {
     if (__DEV__) {
-      console.warn('[Sync] failed (offline mode expected):', e);
+      console.warn('[Sync] failed:', e);
     }
   }
 };

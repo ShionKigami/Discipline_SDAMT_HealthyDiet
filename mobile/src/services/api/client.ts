@@ -1,9 +1,12 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+declare const __API_URL__: string | undefined;
+
 export const OFFLINE_MODE = false;
 
 export const API_URL =
+  (typeof __API_URL__ !== 'undefined' && __API_URL__) ||
   (typeof process !== 'undefined' && (process as any).env?.API_URL) ||
   'http://localhost:3000/api';
 

@@ -16,10 +16,12 @@ import { ContextLink } from '../../components/education/ContextLink';
 import { Button } from '../../components/ui/Button';
 import { formatDate } from '../../utils/formatters';
 import { theme } from '../../constants/theme';
+import { MEAL_LABELS } from '../../constants/labels';
 
 export const DiaryScreen = () => {
   const navigation = useNavigation<any>();
   const entries = useDiaryVM((s) => s.entries);
+  const entryTitles = useDiaryVM((s) => s.entryTitles);
   const loadEntries = useDiaryVM((s) => s.loadEntries);
   const removeEntry = useDiaryVM((s) => s.removeEntry);
   const result = useCalculatorVM((s) => s.result);
@@ -68,9 +70,10 @@ export const DiaryScreen = () => {
           entries.map((e) => (
             <View key={e.id} style={styles.entryRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.entryMeal}>{e.mealType ?? 'Приём пищи'}</Text>
+                <Text style={styles.entryMeal}>{entryTitles[e.id] ?? 'Запись'}</Text>
                 <Text style={styles.entryInfo}>
-                  {e.weight} г · {Math.round(e.calories)} ккал
+                  {MEAL_LABELS[e.mealType ?? ''] ?? 'Приём пищи'} · {e.weight} г ·{' '}
+                  {Math.round(e.calories)} ккал
                 </Text>
               </View>
               <TouchableOpacity onPress={() => void removeEntry(e.id)}>

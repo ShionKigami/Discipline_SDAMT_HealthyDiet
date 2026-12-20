@@ -12,7 +12,7 @@ import { usePlanVM } from '../../viewmodels/usePlanVM';
 import { Button } from '../../components/ui/Button';
 import { theme } from '../../constants/theme';
 
-const PORTION_OPTIONS = [0.5, 1, 1.5, 2];
+const PORTION_OPTIONS = [100, 150, 200, 250, 300, 400, 500, 600];
 
 export const EditPlanScreen = () => {
   const navigation = useNavigation<any>();
@@ -38,8 +38,8 @@ export const EditPlanScreen = () => {
                   {m.meal}: {m.recipeName}
                 </Text>
                 <Text style={styles.mealSub}>
-                  {Math.round(m.calories * m.portionFactor)} ккал
-                  {m.portionFactor !== 1 ? ` (x${m.portionFactor})` : ''}
+                  {Math.round(m.calories * m.portionFactor)} ккал ·{' '}
+                  {Math.round(m.portionFactor * 100)} г
                 </Text>
               </View>
               <View style={styles.actions}>
@@ -69,22 +69,25 @@ export const EditPlanScreen = () => {
             Размер порции: {plan[selected.day]?.meals[selected.meal]?.recipeName}
           </Text>
           <View style={styles.portionRow}>
-            {PORTION_OPTIONS.map((factor) => (
-              <TouchableOpacity
-                key={factor}
-                style={[
-                  styles.portionBtn,
-                  plan[selected.day]?.meals[selected.meal]?.portionFactor === factor &&
-                    styles.portionBtnActive,
-                ]}
-                onPress={() => {
-                  changePortion(selected.day, selected.meal, factor);
-                  setSelected(null);
-                }}
-              >
-                <Text style={styles.portionBtnText}>x{factor}</Text>
-              </TouchableOpacity>
-            ))}
+            {PORTION_OPTIONS.map((grams) => {
+              const factor = grams / 100;
+              const active =
+                Math.abs(
+                  (plan[selected.day]?.meals[selected.meal]?.portionFactor ?? 0) - factor
+                ) < 0.06;
+              return (
+                <TouchableOpacity
+                  key={grams}
+                  style={[styles.portionBtn, active && styles.portionBtnActive]}
+                  onPress={() => {
+                    changePortion(selected.day, selected.meal, factor);
+                    setSelected(null);
+                  }}
+                >
+                  <Text style={styles.portionBtnText}>{grams} г</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
           <Button title="Отмена" variant="secondary" onPress={() => setSelected(null)} />
         </View>

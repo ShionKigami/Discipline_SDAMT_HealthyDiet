@@ -21,7 +21,20 @@ export interface PlanDay {
   meals: PlanMeal[];
 }
 
-const MEAL_NAMES = ['Завтрак', 'Обед', 'Ужин', 'Перекус'];
+const MEALS: Array<{ name: string; share: number }> = [
+  { name: 'Завтрак', share: 0.25 },
+  { name: 'Обед', share: 0.35 },
+  { name: 'Ужин', share: 0.3 },
+  { name: 'Перекус', share: 0.1 },
+];
+
+const MAX_PORTION_GRAMS = 600;
+
+const portionFor = (targetCalories: number, share: number, caloriesPer100g: number): number => {
+  const factor = (targetCalories * share) / Math.max(caloriesPer100g, 1);
+  const capped = Math.min(factor, MAX_PORTION_GRAMS / 100);
+  return Math.max(0.5, Math.round(capped * 10) / 10);
+};
 
 interface PlanState {
   plan: PlanDay[];
@@ -48,35 +61,50 @@ export const usePlanVM = create<PlanState>()(
         try {
           const collection = database.get<RecipeModel>('recipes');
           const all = await collection.query().fetch();
-          const filtered = all.filter(
-            (r) =>
-              !exclusions.some((e) => r.name.toLowerCase().includes(e.toLowerCase()))
-          );
-          const perMeal = targetCalories / MEAL_NAMES.length;
+          const filtered = all.filter((r) => {
+            const haystack = (
+              r.name +
+              ' ' +
+              (r.ingredients ?? []).map((i) => i.name).join(' ')
+            ).toLowerCase();
+            return !exclusions.some((e) => haystack.includes(e.toLowerCase()));
+          });
 
           const plan: PlanDay[] = [];
-          for (let d = 0; d < 7; d++) {
-            const meals: PlanMeal[] = [];
-            MEAL_NAMES.forEach((mealName, idx) => {
-              const candidates = filtered.filter(
-                (r) => Math.abs(r.calories - perMeal) < perMeal * 0.6
-              );
-              const pool = candidates.length > 0 ? candidates : filtered;
-              const picked = pool.length > 0 ? pool[(d + idx) % pool.length] : null;
-              if (picked) {
-                meals.push({
-                  meal: mealName,
-                  recipeId: picked.id,
-                  recipeName: picked.name,
-                  calories: picked.calories,
-                  protein: picked.protein,
-                  fat: picked.fat,
-                  carbs: picked.carbs,
-                  portionFactor: 1,
-                });
-              }
-            });
-            plan.push({ day: d + 1, meals });
+          if (filtered.length > 0) {
+            for (let d = 0; d < 7; d++) {
+              const used = new Set<string>();
+              const meals: PlanMeal[] = [];
+              MEALS.forEach((meal, idx) => {
+                const mealTarget = targetCalories * meal.share;
+                const minDensity = (mealTarget / MAX_PORTION_GRAMS) * 100;
+                const dense = filtered.filter((r) => r.calories >= minDensity);
+                const pool = dense.length > 0 ? dense : filtered;
+                let picked: RecipeModel | null = null;
+                for (let k = 0; k < pool.length; k++) {
+                  const candidate =
+                    pool[(d * MEALS.length + idx * 3 + k) % pool.length];
+                  if (!used.has(candidate.id)) {
+                    picked = candidate;
+                    break;
+                  }
+                }
+                if (picked) {
+                  used.add(picked.id);
+                  meals.push({
+                    meal: meal.name,
+                    recipeId: picked.id,
+                    recipeName: picked.name,
+                    calories: picked.calories,
+                    protein: picked.protein,
+                    fat: picked.fat,
+                    carbs: picked.carbs,
+                    portionFactor: portionFor(targetCalories, meal.share, picked.calories),
+                  });
+                }
+              });
+              plan.push({ day: d + 1, meals });
+            }
           }
           set({ plan });
         } finally {
@@ -85,6 +113,9 @@ export const usePlanVM = create<PlanState>()(
       },
 
       replaceMeal: (dayIndex, mealIndex, recipe) => {
+        const { targetCalories } = get();
+        const share = MEALS[mealIndex]?.share ?? 0.25;
+        const portionFactor = portionFor(targetCalories, share, recipe.calories);
         set((s) => ({
           plan: s.plan.map((day, di) =>
             di !== dayIndex
@@ -102,7 +133,7 @@ export const usePlanVM = create<PlanState>()(
                           protein: recipe.protein,
                           fat: recipe.fat,
                           carbs: recipe.carbs,
-                          portionFactor: 1,
+                          portionFactor,
                         }
                   ),
                 }

@@ -28,6 +28,9 @@ mobile/ios/*.xcworkspace/xcuserdata/
 # Web (react-native-web)
 mobile/dist/
 
+# Backend build
+backend/dist/
+
 # Базы данных (WatermelonDB — генерируются локально)
 *.db
 *.db-journal

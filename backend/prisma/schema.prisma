@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -31,7 +31,7 @@ model Profile {
   goal           String
   targetCalories Float?
   targetProtein  Float?
-  targetFat       Float?
+  targetFat      Float?
   targetCarbs    Float?
   targetFiber    Float?
   targetVitamins Json?
@@ -56,11 +56,13 @@ model Product {
   minerals  Json?
   isGlobal  Boolean  @default(false)
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([name])
+  @@index([updatedAt])
 }
 
 model Recipe {
@@ -75,11 +77,13 @@ model Recipe {
   carbs       Float
   isPublished Boolean  @default(false)
   createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([name])
+  @@index([updatedAt])
 }
 
 model DiaryEntry {
@@ -94,9 +98,11 @@ model DiaryEntry {
   productId String?
   recipeId  String?
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([date])
+  @@index([updatedAt])
 }

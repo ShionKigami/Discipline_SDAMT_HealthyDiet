@@ -3,6 +3,7 @@ import { database } from '../database';
 import { RecipeModel } from '../database/models/RecipeModel';
 import { calculateRecipeNorms } from '../services/calculations/RecipeCalculator';
 import { recipeApi } from '../services/api/recipeApi';
+import { syncDatabase } from '../database/sync/sync';
 import { IRecipeIngredient } from '../types';
 
 interface RecipeState {
@@ -14,16 +15,8 @@ interface RecipeState {
   addIngredient: (ing: IRecipeIngredient) => void;
   removeIngredient: (index: number) => void;
   clearDraft: () => void;
-  saveRecipe: (
-    name: string,
-    steps: string,
-    totalWeight: number
-  ) => Promise<RecipeModel | null>;
-  publishRecipe: (
-    name: string,
-    steps: string,
-    totalWeight: number
-  ) => Promise<void>;
+  saveRecipe: (name: string, steps: string, totalWeight: number) => Promise<RecipeModel | null>;
+  publishRecipe: (name: string, steps: string, totalWeight: number) => Promise<void>;
   loadMyRecipes: () => Promise<void>;
 }
 
@@ -34,8 +27,7 @@ export const useRecipeVM = create<RecipeState>((set, get) => ({
   isPublishing: false,
 
   addIngredient: (ing) => set((s) => ({ drafts: [...s.drafts, ing] })),
-  removeIngredient: (index) =>
-    set((s) => ({ drafts: s.drafts.filter((_, i) => i !== index) })),
+  removeIngredient: (index) => set((s) => ({ drafts: s.drafts.filter((_, i) => i !== index) })),
   clearDraft: () => set({ drafts: [] }),
 
   saveRecipe: async (name, steps, totalWeight) => {
@@ -45,7 +37,6 @@ export const useRecipeVM = create<RecipeState>((set, get) => ({
       const norms = calculateRecipeNorms(get().drafts, totalWeight);
       const collection = database.get<RecipeModel>('recipes');
       let created: RecipeModel | null = null;
-
       await database.write(async () => {
         created = await collection.create((r: any) => {
           r.name = name.trim();
@@ -60,8 +51,8 @@ export const useRecipeVM = create<RecipeState>((set, get) => ({
           r.createdAt = Date.now();
         });
       });
-
       set({ drafts: [] });
+      void syncDatabase();
       return created;
     } finally {
       set({ isSaving: false });
@@ -84,6 +75,7 @@ export const useRecipeVM = create<RecipeState>((set, get) => ({
         carbs: norms.carbs,
       });
       set({ drafts: [] });
+      void syncDatabase();
     } finally {
       set({ isPublishing: false });
     }

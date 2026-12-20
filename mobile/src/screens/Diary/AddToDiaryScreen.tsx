@@ -55,7 +55,7 @@ export const AddToDiaryScreen = () => {
       } else {
         await addRecipe(recipe, w, today, mealType);
       }
-      navigation.goBack();
+      navigation.popToTop();
     } finally {
       setIsSaving(false);
     }

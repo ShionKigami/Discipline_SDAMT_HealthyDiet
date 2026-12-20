@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import { env } from './config/env';
 import { authRoutes } from './routes/authRoutes';
 import { syncRoutes } from './routes/syncRoutes';
 import { productRoutes } from './routes/productRoutes';
@@ -7,7 +8,10 @@ import { recipeRoutes } from './routes/recipeRoutes';
 
 export const createApp = () => {
   const app = express();
-  app.use(cors());
+  const allowedOrigins = env.CORS_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  app.use(cors({ origin: allowedOrigins.length > 0 ? allowedOrigins : true }));
   app.use(express.json({ limit: '5mb' }));
 
   app.get('/health', (_req, res) => res.json({ ok: true, env: process.env.NODE_ENV || 'development' }));

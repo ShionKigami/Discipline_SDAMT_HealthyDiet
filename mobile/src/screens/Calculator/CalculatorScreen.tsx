@@ -12,6 +12,7 @@ import { useCalculatorVM } from '../../viewmodels/useCalculatorVM';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { theme } from '../../constants/theme';
+import { ACTIVITY_LABELS, DIET_LABELS, GOAL_LABELS } from '../../constants/labels';
 import { ActivityLevel, DietType, Gender, Goal } from '../../types';
 
 const NUTRIENTS: Array<{ key: string; label: string }> = [
@@ -97,7 +98,7 @@ export const CalculatorScreen = () => {
             style={[styles.chip, formData.activityLevel === value && styles.chipActive]}
             onPress={() => setField('activityLevel', value as ActivityLevel)}
           >
-            <Text style={{ fontSize: 12 }}>{name}</Text>
+            <Text style={{ fontSize: 12 }}>{ACTIVITY_LABELS[value as ActivityLevel] ?? name}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -110,7 +111,7 @@ export const CalculatorScreen = () => {
             style={[styles.chip, formData.goal === value && styles.chipActive]}
             onPress={() => setField('goal', value)}
           >
-            <Text style={{ fontSize: 12 }}>{name}</Text>
+            <Text style={{ fontSize: 12 }}>{GOAL_LABELS[value] ?? name}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -123,7 +124,7 @@ export const CalculatorScreen = () => {
             style={[styles.chip, extra.dietType === d && styles.chipActive]}
             onPress={() => setExtra('dietType', d)}
           >
-            <Text style={{ fontSize: 12 }}>{d}</Text>
+            <Text style={{ fontSize: 12 }}>{DIET_LABELS[d] ?? d}</Text>
           </TouchableOpacity>
         ))}
       </View>

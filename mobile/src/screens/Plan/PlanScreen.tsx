@@ -79,7 +79,7 @@ export const PlanScreen = () => {
                   </Text>
                   <Text style={styles.mealCals}>
                     {Math.round(m.calories * m.portionFactor)} ккал
-                    {m.portionFactor !== 1 ? ` (x${m.portionFactor})` : ''}
+                    {` · ${Math.round(m.portionFactor * 100)} г`}
                   </Text>
                 </View>
               ))}

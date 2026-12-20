@@ -15,6 +15,7 @@ import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { isValidEmail, isValidPassword } from '../../utils/validators';
 import { theme } from '../../constants/theme';
+import { ACTIVITY_LABELS, GOAL_LABELS } from '../../constants/labels';
 import { ActivityLevel, Gender, Goal } from '../../types';
 
 export const RegisterScreen = () => {
@@ -96,7 +97,7 @@ export const RegisterScreen = () => {
               style={[styles.chip, activity === value && styles.chipActive]}
               onPress={() => setActivity(value as ActivityLevel)}
             >
-              <Text style={{ fontSize: 12 }}>{name}</Text>
+              <Text style={{ fontSize: 12 }}>{ACTIVITY_LABELS[value as ActivityLevel] ?? name}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -109,7 +110,7 @@ export const RegisterScreen = () => {
               style={[styles.chip, goal === value && styles.chipActive]}
               onPress={() => setGoal(value)}
             >
-              <Text style={{ fontSize: 12 }}>{name}</Text>
+              <Text style={{ fontSize: 12 }}>{GOAL_LABELS[value] ?? name}</Text>
             </TouchableOpacity>
           ))}
         </View>
