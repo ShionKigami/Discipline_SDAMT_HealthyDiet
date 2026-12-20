@@ -34,10 +34,15 @@ Frontend уже подготовлен: production-сборка использу
    например Frankfurt).
 2. Задайте пароль базы данных и сохраните его.
 3. Откройте **Project Settings → Database → Connection string → URI**.
-   Используйте строку **Session pooler** (порт `5432`) или прямое подключение.
-   Пример строки:
-   `postgresql://postgres.<project-ref>:<ПАРОЛЬ>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require`
+   Понадобятся **две** строки (прямое подключение `db.<ref>.supabase.co`
+   на Windows часто недоступно — оно только по IPv6):
+   - **Transaction pooler**, порт `6543` — для приложения (`DATABASE_URL`),
+     в конец добавьте `&pgbouncer=true&connection_limit=1`:
+     `postgresql://postgres.<project-ref>:<ПАРОЛЬ>@aws-1-<регион>.pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true&connection_limit=1`
+   - **Session pooler**, порт `5432` — только для миграций (`DIRECT_URL`),
+     формат тот же, порт `5432`, параметры `?sslmode=require&pgbouncer=true&connection_limit=1`.
 4. В пароле спецсимволы должны быть URL-кодированы (`@` → `%40` и т. п.).
+   Для Neon достаточно одной строки: её указывают и в `DATABASE_URL`, и в `DIRECT_URL`.
 
 ### Вариант B: Neon
 
@@ -53,15 +58,18 @@ PowerShell (из папки `backend`):
 
 ```powershell
 cd C:\Users\SystemX\Desktop\proj\smart-nutrition\backend
-$env:DATABASE_URL = "postgresql://...ваша строка подключения...?sslmode=require"
+$env:DATABASE_URL = "postgresql://...session pooler :5432...?sslmode=require&pgbouncer=true&connection_limit=1"
 npx prisma migrate deploy
+$env:DATABASE_URL = "postgresql://...transaction pooler :6543...?sslmode=require&pgbouncer=true&connection_limit=1"
 npm run seed
 Remove-Item Env:DATABASE_URL
 ```
 
-`prisma migrate deploy` создаст таблицы, `npm run seed` загрузит глобальные продукты
-и рецепты (повторный запуск безопасен — сид проверяет количество записей).
-Строку подключения с паролем не сохраняйте в репозитории.
+Миграции выполняются через session pooler (порт 5432), сид и работа приложения —
+через transaction pooler (порт 6543). `prisma migrate deploy` создаст таблицы,
+`npm run seed` загрузит глобальные продукты и рецепты (повторный запуск безопасен —
+сид проверяет количество записей). Строку подключения с паролем не сохраняйте
+в репозитории.
 
 ## 3. Backend на Render
 
@@ -69,7 +77,10 @@ Remove-Item Env:DATABASE_URL
 2. **New → Blueprint** → выберите репозиторий. Render прочитает `render.yaml`
    из корня репозитория и предложит сервис `smart-nutrition-api`.
 3. Заполните переменные:
-   - `DATABASE_URL` — строка подключения из шага 1;
+   - `DATABASE_URL` — transaction pooler Supabase, порт `6543`, с
+     `?sslmode=require&pgbouncer=true&connection_limit=1` (для Neon — его обычная строка);
+   - `DIRECT_URL` — session pooler Supabase, порт `5432`, с теми же параметрами
+     (используется только командой миграций при старте контейнера; для Neon — та же строка, что `DATABASE_URL`);
    - `JWT_SECRET` — Render сгенерирует сам (или введите длинную случайную строку);
    - `CORS_ORIGIN` — адрес сайта GitHub Pages без слэша на конце:
      `https://<ваш-ник>.github.io` (можно оставить пустым — тогда CORS открыт для всех;
@@ -143,5 +154,11 @@ $env:API_URL = $null
 - **404 при обновлении страницы.** Навигация приложения хранит состояние в памяти
   и не меняет URL, так что этой проблемы быть не должно; если появится — проверьте,
   что публикуется содержимое `mobile/dist`.
-- **Секреты.** `DATABASE_URL`, `JWT_SECRET` и строку подключения не добавляйте в
-  репозиторий и не публикуйте в чатах.
+- **Prisma: `P1002` (timed out acquiring advisory lock) или `P1017` (Server has closed the connection).**
+  Для Supabase используйте pooler-хосты `aws-…pooler.supabase.com` и добавляйте
+  `?sslmode=require&pgbouncer=true&connection_limit=1`: миграции — через порт 5432,
+  приложение и сид — через 6543. Прямой хост `db.<ref>.supabase.co` доступен только по IPv6.
+- **Секреты.** `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` и строку подключения не добавляйте в
+  репозиторий и не публикуйте в чатах. Если пароль БД уже где-то засветился,
+  смените его в Supabase (Project Settings → Database → Reset database password)
+  и обновите переменные в Render.
