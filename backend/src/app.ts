@@ -14,6 +14,9 @@ export const createApp = () => {
   app.use(cors({ origin: allowedOrigins.length > 0 ? allowedOrigins : true }));
   app.use(express.json({ limit: '5mb' }));
 
+  app.get('/', (_req, res) =>
+    res.json({ ok: true, service: 'smart-nutrition-api', health: '/health' })
+  );
   app.get('/health', (_req, res) => res.json({ ok: true, env: process.env.NODE_ENV || 'development' }));
 
   app.use('/api/auth', authRoutes);
