@@ -69,6 +69,69 @@ describe('POST /api/sync/push', () => {
     expect(created?.userId).toBe(userId);
   });
 
+  it('не даёт перезаписать чужой продукт при push', async () => {
+    const regOther = await request(app)
+      .post('/api/auth/register')
+      .send({ email: testEmail(), password: '123456' });
+    const otherToken = regOther.body.token;
+    const otherId = regOther.body.user.id;
+
+    const create = await request(app)
+      .post('/api/sync/push')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        changes: {
+          products: {
+            created: [{
+              id: 'test-prod-sync-owner-1',
+              name: 'Чужой-продукт-оригинал',
+              calories: 100, protein: 5, fat: 3, carbs: 10,
+              isGlobal: false,
+            }],
+            updated: [], deleted: [],
+          },
+        },
+      });
+    expect(create.status).toBe(200);
+
+    const overwrite = await request(app)
+      .post('/api/sync/push')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({
+        changes: {
+          products: {
+            created: [],
+            updated: [{
+              id: 'test-prod-sync-owner-1',
+              name: 'Взломанное название',
+              calories: 999, protein: 0, fat: 0, carbs: 0,
+              isGlobal: false,
+            }],
+            deleted: [],
+          },
+        },
+      });
+    expect(overwrite.status).toBe(200);
+
+    const product = await prisma.product.findUnique({ where: { id: 'test-prod-sync-owner-1' } });
+    expect(product?.name).toBe('Чужой-продукт-оригинал');
+    expect(product?.userId).toBe(userId);
+
+    const remove = await request(app)
+      .post('/api/sync/push')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({ changes: { products: { created: [], updated: [], deleted: ['test-prod-sync-owner-1'] } } });
+    expect(remove.status).toBe(200);
+    const stillThere = await prisma.product.findUnique({ where: { id: 'test-prod-sync-owner-1' } });
+    expect(stillThere?.name).toBe('Чужой-продукт-оригинал');
+
+    await request(app)
+      .post('/api/sync/push')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ changes: { products: { created: [], updated: [], deleted: ['test-prod-sync-owner-1'] } } });
+    await prisma.user.deleteMany({ where: { id: otherId } });
+  });
+
   it('удаляет продукт по id', async () => {
     const res = await request(app)
       .post('/api/sync/push')

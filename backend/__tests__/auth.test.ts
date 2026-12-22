@@ -39,6 +39,20 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/существует/i);
   });
+
+  it('отклоняет некорректный email и короткий пароль', async () => {
+    const badEmail = await request(app)
+      .post('/api/auth/register')
+      .send({ email: 'not-an-email', password: '123456' });
+    expect(badEmail.status).toBe(400);
+    expect(badEmail.body.message).toMatch(/email/i);
+
+    const shortPassword = await request(app)
+      .post('/api/auth/register')
+      .send({ email: testEmail(), password: '123' });
+    expect(shortPassword.status).toBe(400);
+    expect(shortPassword.body.message).toMatch(/пароль/i);
+  });
 });
 
 describe('POST /api/auth/login', () => {

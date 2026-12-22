@@ -91,6 +91,12 @@ export const syncController = {
 
       // products
       for (const rec of [...(changes.products?.created ?? []), ...(changes.products?.updated ?? [])]) {
+        const existing = await tx.product.findUnique({
+          where: { id: rec.id },
+          select: { userId: true },
+        });
+        if (existing && existing.userId !== userId) continue;
+
         await tx.product.upsert({
           where: { id: rec.id },
           create: { ...mapProductToPrisma(rec), userId },
@@ -103,6 +109,12 @@ export const syncController = {
 
       // recipes
       for (const rec of [...(changes.recipes?.created ?? []), ...(changes.recipes?.updated ?? [])]) {
+        const existing = await tx.recipe.findUnique({
+          where: { id: rec.id },
+          select: { userId: true },
+        });
+        if (existing && existing.userId !== userId) continue;
+
         await tx.recipe.upsert({
           where: { id: rec.id },
           create: { ...mapRecipeToPrisma(rec), userId },

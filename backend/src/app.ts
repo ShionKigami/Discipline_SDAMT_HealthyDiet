@@ -26,7 +26,7 @@ export const createApp = () => {
 
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error('[error]', err);
-    res.status(500).json({ message: err.message ?? 'Internal error' });
+    res.status(500).json({ message: 'Внутренняя ошибка сервера' });
   });
 
   return app;

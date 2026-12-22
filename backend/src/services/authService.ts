@@ -5,15 +5,32 @@ import { env } from '../config/env';
 
 const SALT_ROUNDS = 10;
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateEmail = (email: unknown): string => {
+  const value = typeof email === 'string' ? email.trim() : '';
+  if (!EMAIL_RE.test(value)) throw new Error('Некорректный email');
+  return value;
+};
+
+const validatePassword = (password: unknown): void => {
+  if (typeof password !== 'string' || password.length < 6) {
+    throw new Error('Пароль должен содержать минимум 6 символов');
+  }
+};
+
 export const authService = {
   async register(email: string, password: string, profile: any) {
-    const exists = await prisma.user.findUnique({ where: { email } });
+    const normalizedEmail = validateEmail(email);
+    validatePassword(password);
+
+    const exists = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (exists) throw new Error('Пользователь уже существует');
 
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
     const user = await prisma.user.create({
       data: {
-        email,
+        email: normalizedEmail,
         passwordHash,
         profile: profile ? { create: profile } : undefined,
       },
@@ -25,8 +42,13 @@ export const authService = {
   },
 
   async login(email: string, password: string) {
+    const normalizedEmail = typeof email === 'string' ? email.trim() : '';
+    if (!EMAIL_RE.test(normalizedEmail) || typeof password !== 'string' || password.length === 0) {
+      throw new Error('Неверный email или пароль');
+    }
+
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
       include: { profile: true },
     });
     if (!user) throw new Error('Неверный email или пароль');
