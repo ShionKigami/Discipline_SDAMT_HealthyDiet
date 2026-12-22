@@ -12,6 +12,18 @@ beforeAll(async () => {
   const email = testEmail();
   const reg = await request(app).post('/api/auth/register').send({ email, password: '123456' });
   token = reg.body.token;
+  await prisma.recipe.create({
+    data: {
+      name: 'Куриный суп',
+      ingredients: [{ name: 'Курица', weight: 100 }] as any,
+      totalWeight: 300,
+      calories: 50,
+      protein: 12,
+      fat: 2,
+      carbs: 4,
+      isPublished: true,
+    },
+  });
 });
 
 afterAll(async () => {
@@ -54,5 +66,16 @@ describe('GET /api/recipes/public/search', () => {
   it('не находит неопубликованные', async () => {
     const res = await request(app).get('/api/recipes/public/search?q=несуществующее');
     expect(res.body.length).toBe(0);
+  });
+
+  it('фильтрует по белкам и сортирует по калориям', async () => {
+    const filtered = await request(app).get('/api/recipes/public/search?minProtein=10');
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.length).toBeGreaterThan(0);
+    expect(filtered.body.every((r: any) => r.protein >= 10)).toBe(true);
+
+    const sorted = await request(app).get('/api/recipes/public/search?sort=calories_desc');
+    const cals = sorted.body.map((r: any) => r.calories);
+    expect([...cals].sort((a: number, b: number) => b - a)).toEqual(cals);
   });
 });

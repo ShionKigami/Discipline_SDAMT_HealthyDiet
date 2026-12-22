@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   Text,
@@ -12,8 +12,13 @@ import { useCalculatorVM } from '../../viewmodels/useCalculatorVM';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { theme } from '../../constants/theme';
-import { ACTIVITY_LABELS, DIET_LABELS, GOAL_LABELS } from '../../constants/labels';
-import { ActivityLevel, DietType, Gender, Goal } from '../../types';
+import { ACTIVITY_LABELS, GOAL_LABELS } from '../../constants/labels';
+import {
+  ALLERGY_OPTIONS,
+  DIET_OPTIONS,
+  toggleKey,
+} from '../../constants/dietaryRestrictions';
+import { ActivityLevel, Gender, Goal } from '../../types';
 
 const NUTRIENTS: Array<{ key: string; label: string }> = [
   { key: 'iron', label: 'Железо' },
@@ -45,11 +50,33 @@ export const CalculatorScreen = () => {
     setExtra('priorityNutrients', next);
   };
 
+  const [customText, setCustomText] = useState(
+    (extra.customExclusions ?? []).join(', ')
+  );
+
   const activityEntries = Object.entries(ActivityLevel).filter(([k]) =>
     isNaN(Number(k))
   );
 
-  const dietEntries = Object.values(DietType);
+  const dietTypes = extra.dietTypes ?? [];
+  const allergies = extra.allergies ?? [];
+
+  const toggleDiet = (key: string) =>
+    setExtra('dietTypes', toggleKey(dietTypes, key));
+
+  const toggleAllergy = (key: string) =>
+    setExtra('allergies', toggleKey(allergies, key));
+
+  const handleCustomText = (text: string) => {
+    setCustomText(text);
+    setExtra(
+      'customExclusions',
+      text
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -116,18 +143,38 @@ export const CalculatorScreen = () => {
         ))}
       </View>
 
-      <Text style={styles.sectionLabel}>Тип диеты (опционально)</Text>
+      <Text style={styles.sectionLabel}>Тип диеты (можно несколько)</Text>
       <View style={styles.row}>
-        {dietEntries.map((d) => (
+        {DIET_OPTIONS.map((d) => (
           <TouchableOpacity
-            key={d}
-            style={[styles.chip, extra.dietType === d && styles.chipActive]}
-            onPress={() => setExtra('dietType', d)}
+            key={d.key}
+            style={[styles.chip, dietTypes.includes(d.key) && styles.chipActive]}
+            onPress={() => toggleDiet(d.key)}
           >
-            <Text style={{ fontSize: 12 }}>{DIET_LABELS[d] ?? d}</Text>
+            <Text style={{ fontSize: 12 }}>{d.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
+
+      <Text style={styles.sectionLabel}>Аллергии и непереносимости</Text>
+      <View style={styles.row}>
+        {ALLERGY_OPTIONS.map((a) => (
+          <TouchableOpacity
+            key={a.key}
+            style={[styles.chip, allergies.includes(a.key) && styles.chipActive]}
+            onPress={() => toggleAllergy(a.key)}
+          >
+            <Text style={{ fontSize: 12 }}>{a.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Input
+        label="Другое (через запятую)"
+        value={customText}
+        onChangeText={handleCustomText}
+        placeholder="например: киви, кунжут"
+      />
 
       <Text style={styles.sectionLabel}>Приоритетные микронутриенты</Text>
       <View style={styles.row}>

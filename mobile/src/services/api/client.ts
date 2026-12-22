@@ -1,14 +1,19 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 declare const __API_URL__: string | undefined;
 
 export const OFFLINE_MODE = false;
 
+const WEB_DEV_API_URL = 'http://localhost:3000/api';
+const NATIVE_API_URL =
+  'https://discipline-sdamt-healthydiet-3ae15.containers.snapdeploy.app/api';
+
 export const API_URL =
   (typeof __API_URL__ !== 'undefined' && __API_URL__) ||
   (typeof process !== 'undefined' && (process as any).env?.API_URL) ||
-  'http://localhost:3000/api';
+  (Platform.OS === 'web' ? WEB_DEV_API_URL : NATIVE_API_URL);
 
 const TOKEN_KEY = '@sn/auth/token';
 

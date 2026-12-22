@@ -6,6 +6,11 @@ import { calculateNorms } from '../services/calculations/MifflinSanJeor';
 import { database } from '../database';
 import { ProfileModel } from '../database/models/ProfileModel';
 import {
+  parseRestrictions,
+  restrictionsFromExtra,
+  serializeRestrictions,
+} from '../constants/dietaryRestrictions';
+import {
   ActivityLevel,
   Gender,
   Goal,
@@ -41,7 +46,7 @@ export const useCalculatorVM = create<CalculatorState>()(
   persist(
     (set, get) => ({
       formData: initialForm,
-      extra: { dietType: 'none', healthIssues: [], priorityNutrients: [] },
+      extra: { dietTypes: [], allergies: [], customExclusions: [], priorityNutrients: [] },
       result: null,
       isSaving: false,
 
@@ -59,7 +64,7 @@ export const useCalculatorVM = create<CalculatorState>()(
         try {
           const collection = database.get<ProfileModel>('profiles');
           const existing = await collection.query().fetch();
-          const exclusions = extra.healthIssues ?? [];
+          const exclusions = serializeRestrictions(restrictionsFromExtra(extra));
 
           await database.write(async () => {
             if (existing[0]) {
@@ -77,7 +82,7 @@ export const useCalculatorVM = create<CalculatorState>()(
                 p.targetFiber = result.fiber;
                 p.targetVitaminsRaw = JSON.stringify(result.vitamins);
                 p.targetMineralsRaw = JSON.stringify(result.minerals);
-                p.exclusionsRaw = JSON.stringify(exclusions);
+                p.exclusionsRaw = exclusions;
                 p.updatedAt = Date.now();
               });
             } else {
@@ -95,7 +100,7 @@ export const useCalculatorVM = create<CalculatorState>()(
                 p.targetFiber = result.fiber;
                 p.targetVitaminsRaw = JSON.stringify(result.vitamins);
                 p.targetMineralsRaw = JSON.stringify(result.minerals);
-                p.exclusionsRaw = JSON.stringify(exclusions);
+                p.exclusionsRaw = exclusions;
                 p.updatedAt = Date.now();
               });
             }
@@ -132,7 +137,16 @@ export const useCalculatorVM = create<CalculatorState>()(
         const p = all[0];
         if (!p) return;
 
+        const savedRestrictions = parseRestrictions(p.exclusionsRaw);
+        const currentExtra = get().extra;
+
         set({
+          extra: {
+            ...currentExtra,
+            dietTypes: savedRestrictions.dietTypes,
+            allergies: savedRestrictions.allergies,
+            customExclusions: savedRestrictions.custom,
+          },
           formData: {
             gender: p.gender as Gender,
             age: p.age,
@@ -168,7 +182,12 @@ export const useCalculatorVM = create<CalculatorState>()(
         });
       },
 
-      reset: () => set({ formData: initialForm, result: null, extra: {} }),
+      reset: () =>
+        set({
+          formData: initialForm,
+          result: null,
+          extra: { dietTypes: [], allergies: [], customExclusions: [], priorityNutrients: [] },
+        }),
     }),
     {
       name: 'sn/calculator',

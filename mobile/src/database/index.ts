@@ -21,7 +21,7 @@ const adapter =
     : new SQLiteAdapter({
         schema,
         migrations,
-        jsi: true,
+        jsi: false,
         onSetUpError: (error) => {
           console.error('[WatermelonDB] setup error:', error);
         },

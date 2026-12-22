@@ -67,6 +67,9 @@ export interface ICalcResult {
 
 export interface ICalcExtraConditions {
   dietType?: string;
+  dietTypes?: string[];
+  allergies?: string[];
+  customExclusions?: string[];
   healthIssues?: string[];
   priorityNutrients?: string[];
 }
@@ -85,6 +88,26 @@ export interface ICreateRecipe {
   ingredients: IRecipeIngredient[];
   steps?: string;
   totalWeight: number;
+}
+
+export type SearchSort =
+  | 'default'
+  | 'calories_asc'
+  | 'calories_desc'
+  | 'protein_desc'
+  | 'name_asc';
+
+export interface SearchFilters {
+  minCalories?: number;
+  maxCalories?: number;
+  minProtein?: number;
+  maxProtein?: number;
+  minFat?: number;
+  maxFat?: number;
+  minCarbs?: number;
+  maxCarbs?: number;
+  brand?: string;
+  sort?: SearchSort;
 }
 
 export interface ISearch {

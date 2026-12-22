@@ -6,6 +6,7 @@ import { usePlanVM } from '../../viewmodels/usePlanVM';
 import { useCalculatorVM } from '../../viewmodels/useCalculatorVM';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { restrictionsFromExtra } from '../../constants/dietaryRestrictions';
 import { theme } from '../../constants/theme';
 
 const QUICK_EXCLUSIONS = [
@@ -23,6 +24,7 @@ export const PlanSettingsScreen = () => {
   const generate = usePlanVM((s) => s.generate);
   const isGenerating = usePlanVM((s) => s.isGenerating);
   const result = useCalculatorVM((s) => s.result);
+  const extra = useCalculatorVM((s) => s.extra);
 
   const [inputValue, setInputValue] = useState('');
   const [items, setItems] = useState<string[]>(exclusions);
@@ -40,7 +42,7 @@ export const PlanSettingsScreen = () => {
 
   const handleApply = async () => {
     const target = result?.calories ?? 2000;
-    await generate(target, items);
+    await generate(target, items, restrictionsFromExtra(extra));
     navigation.goBack();
   };
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
@@ -9,9 +10,9 @@ import {
 import { useRoute, useNavigation } from '@react-navigation/native';
 
 import { useDiaryVM } from '../../viewmodels/useDiaryVM';
-import { NumericKeyboard } from '../../components/ui/NumericKeyboard';
 import { Button } from '../../components/ui/Button';
 import { formatDate } from '../../utils/formatters';
+import { sanitizeNumeric } from '../../utils/validators';
 import { theme } from '../../constants/theme';
 
 const MEALS: Array<{ key: string; label: string }> = [
@@ -36,17 +37,13 @@ export const AddToDiaryScreen = () => {
   const [mealType, setMealType] = useState('snack');
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleKey = (key: string) => {
-    if (key === '⌫') {
-      setWeight(weight.length > 1 ? weight.slice(0, -1) : '0');
-    } else {
-      setWeight((weight === '0' ? '' : weight) + key);
-    }
+  const handleWeightChange = (value: string) => {
+    setWeight(sanitizeNumeric(value.replace(',', '.')));
   };
 
   const handleAdd = async () => {
     const w = Number(weight);
-    if (!w || w <= 0) return;
+    if (!isFinite(w) || w <= 0) return;
     setIsSaving(true);
     try {
       const today = formatDate(new Date());
@@ -70,14 +67,28 @@ export const AddToDiaryScreen = () => {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>{item.name}</Text>
       <Text style={styles.subtitle}>
         {Math.round(item.calories)} ккал / 100 г
       </Text>
 
       <Text style={styles.label}>Вес (г)</Text>
-      <Text style={styles.weightDisplay}>{weight}</Text>
+      <TextInput
+        style={styles.weightInput}
+        value={weight}
+        onChangeText={handleWeightChange}
+        keyboardType="decimal-pad"
+        inputMode="decimal"
+        placeholder="100"
+        placeholderTextColor={theme.colors.textLight}
+        maxLength={6}
+        autoFocus
+        selectTextOnFocus
+        returnKeyType="done"
+        onSubmitEditing={handleAdd}
+        accessibilityLabel="Вес в граммах"
+      />
 
       <Text style={styles.label}>Приём пищи</Text>
       <View style={styles.chipsRow}>
@@ -91,8 +102,6 @@ export const AddToDiaryScreen = () => {
           </TouchableOpacity>
         ))}
       </View>
-
-      <NumericKeyboard onPress={handleKey} />
 
       <Button
         title={isSaving ? 'Добавление...' : 'Добавить в дневник'}
@@ -131,12 +140,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: theme.spacing.s,
   },
-  weightDisplay: {
+  weightInput: {
     fontSize: 48,
     fontWeight: '700',
     textAlign: 'center',
     color: theme.colors.primary,
     marginVertical: theme.spacing.s,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.m,
+    backgroundColor: theme.colors.card,
+    paddingVertical: theme.spacing.s,
+    paddingHorizontal: theme.spacing.m,
   },
   chipsRow: {
     flexDirection: 'row',

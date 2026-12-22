@@ -1,6 +1,8 @@
 import { apiClient, OFFLINE_MODE } from './client';
 import { database } from '../../database';
 import { FoodModel } from '../../database/models/FoodModel';
+import { SearchFilters } from '../../types';
+import { matchesRanges, sortResults } from '../../utils/searchFilters';
 
 export interface DuplicateCheckResult {
   exists: boolean;
@@ -24,22 +26,18 @@ export const productApi = {
     return data;
   },
 
-  async search(
-    query: string,
-    filters?: { minCalories?: number; maxCalories?: number; brand?: string }
-  ): Promise<FoodModel[]> {
+  async search(query: string, filters?: SearchFilters): Promise<FoodModel[]> {
     if (OFFLINE_MODE) {
       const collection = database.get<FoodModel>('products');
       const all = await collection.query().fetch();
       const q = query.trim().toLowerCase();
-      return all.filter((p) => {
+      const filtered = all.filter((p) => {
         const matchesName = q === '' || p.name.toLowerCase().includes(q);
         const matchesBrand =
           !filters?.brand || (p.brand ?? '').toLowerCase().includes(filters.brand.toLowerCase());
-        const matchesMin = filters?.minCalories == null || p.calories >= filters.minCalories;
-        const matchesMax = filters?.maxCalories == null || p.calories <= filters.maxCalories;
-        return matchesName && matchesBrand && matchesMin && matchesMax;
+        return matchesName && matchesBrand && matchesRanges(p, filters);
       });
+      return sortResults(filtered, filters?.sort);
     }
     const { data } = await apiClient.get('/products/search', {
       params: { q: query, ...filters },

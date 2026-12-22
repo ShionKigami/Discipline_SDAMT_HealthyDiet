@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
-import { useSearchVM, SearchTab } from '../../viewmodels/useSearchVM';
+import { useSearchVM, SearchTab, hasActiveFilters } from '../../viewmodels/useSearchVM';
 import { Card } from '../../components/ui/Card';
 import { FiltersModal } from './FiltersModal';
 import { theme } from '../../constants/theme';
@@ -21,8 +21,7 @@ export const SearchScreen = () => {
   const productResults = useSearchVM((s) => s.productResults);
   const recipeResults = useSearchVM((s) => s.recipeResults);
   const isLoading = useSearchVM((s) => s.isLoading);
-  const minCalories = useSearchVM((s) => s.minCalories);
-  const maxCalories = useSearchVM((s) => s.maxCalories);
+  const filters = useSearchVM((s) => s.filters);
   const setQuery = useSearchVM((s) => s.setQuery);
   const setTab = useSearchVM((s) => s.setTab);
   const search = useSearchVM((s) => s.search);
@@ -44,7 +43,7 @@ export const SearchScreen = () => {
   };
 
   const results = tab === 'products' ? productResults : recipeResults;
-  const hasFilters = minCalories !== null || maxCalories !== null;
+  const hasFilters = hasActiveFilters(filters);
 
   return (
     <View style={styles.container}>

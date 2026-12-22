@@ -49,6 +49,7 @@ module.exports = (env, argv = {}) => {
             options: {
               cacheDirectory: true,
               cwd: __dirname,
+              envName: 'web',
             },
           },
         },

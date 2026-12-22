@@ -1,6 +1,8 @@
 import { apiClient, OFFLINE_MODE } from './client';
 import { database } from '../../database';
 import { RecipeModel, RecipeIngredientRow } from '../../database/models/RecipeModel';
+import { SearchFilters } from '../../types';
+import { matchesRanges, sortResults } from '../../utils/searchFilters';
 
 export interface PublishRecipePayload {
   name: string;
@@ -40,21 +42,17 @@ export const recipeApi = {
     return data;
   },
 
-  async searchPublicRecipes(
-    query: string,
-    filters?: { minCalories?: number; maxCalories?: number }
-  ): Promise<RecipeModel[]> {
+  async searchPublicRecipes(query: string, filters?: SearchFilters): Promise<RecipeModel[]> {
     if (OFFLINE_MODE) {
       const collection = database.get<RecipeModel>('recipes');
       const all = await collection.query().fetch();
       const q = query.trim().toLowerCase();
-      return all.filter((r) => {
+      const filtered = all.filter((r) => {
         const matchesPublished = !!r.isPublished;
         const matchesName = q === '' || r.name.toLowerCase().includes(q);
-        const matchesMin = filters?.minCalories == null || r.calories >= filters.minCalories;
-        const matchesMax = filters?.maxCalories == null || r.calories <= filters.maxCalories;
-        return matchesPublished && matchesName && matchesMin && matchesMax;
+        return matchesPublished && matchesName && matchesRanges(r, filters);
       });
+      return sortResults(filtered, filters?.sort);
     }
     const { data } = await apiClient.get('/recipes/public/search', {
       params: { q: query, ...filters },

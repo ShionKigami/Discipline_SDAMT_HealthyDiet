@@ -4,6 +4,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { database } from '../database';
 import { RecipeModel } from '../database/models/RecipeModel';
+import {
+  DietaryRestrictions,
+  EMPTY_RESTRICTIONS,
+  recipeMatchesRestrictions,
+  restrictionKeywords,
+} from '../constants/dietaryRestrictions';
 
 export interface PlanMeal {
   meal: string;
@@ -42,7 +48,11 @@ interface PlanState {
   targetCalories: number;
   isGenerating: boolean;
 
-  generate: (targetCalories: number, exclusions?: string[]) => Promise<void>;
+  generate: (
+    targetCalories: number,
+    exclusions?: string[],
+    restrictions?: DietaryRestrictions
+  ) => Promise<void>;
   replaceMeal: (dayIndex: number, mealIndex: number, recipe: RecipeModel) => void;
   changePortion: (dayIndex: number, mealIndex: number, factor: number) => void;
   clearPlan: () => void;
@@ -56,18 +66,24 @@ export const usePlanVM = create<PlanState>()(
       targetCalories: 2000,
       isGenerating: false,
 
-      generate: async (targetCalories, exclusions = []) => {
+      generate: async (targetCalories, exclusions = [], restrictions = EMPTY_RESTRICTIONS) => {
         set({ isGenerating: true, targetCalories, exclusions });
         try {
           const collection = database.get<RecipeModel>('recipes');
           const all = await collection.query().fetch();
+          const keywords = [
+            ...exclusions.map((e) => e.toLowerCase()),
+            ...restrictionKeywords(restrictions),
+          ].filter(Boolean);
           const filtered = all.filter((r) => {
+            if (!recipeMatchesRestrictions(r, restrictions)) return false;
+            if (keywords.length === 0) return true;
             const haystack = (
               r.name +
               ' ' +
               (r.ingredients ?? []).map((i) => i.name).join(' ')
             ).toLowerCase();
-            return !exclusions.some((e) => haystack.includes(e.toLowerCase()));
+            return !keywords.some((k) => haystack.includes(k));
           });
 
           const plan: PlanDay[] = [];

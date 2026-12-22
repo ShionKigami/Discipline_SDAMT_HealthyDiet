@@ -3,21 +3,32 @@ import { FoodModel } from '../database/models/FoodModel';
 import { RecipeModel } from '../database/models/RecipeModel';
 import { productApi } from '../services/api/productApi';
 import { recipeApi } from '../services/api/recipeApi';
+import {
+  DEFAULT_SEARCH_FILTERS,
+  SearchFilterState,
+  hasActiveFilters,
+  searchRestrictions,
+  toApiFilters,
+} from '../utils/searchFilters';
+import {
+  productMatchesRestrictions,
+  recipeMatchesRestrictions,
+} from '../constants/dietaryRestrictions';
 
 export type SearchTab = 'products' | 'recipes';
+export { hasActiveFilters };
 
 interface SearchState {
   query: string;
   tab: SearchTab;
-  minCalories: number | null;
-  maxCalories: number | null;
+  filters: SearchFilterState;
   productResults: FoodModel[];
   recipeResults: RecipeModel[];
   isLoading: boolean;
 
   setQuery: (q: string) => void;
   setTab: (tab: SearchTab) => void;
-  setFilters: (min: number | null, max: number | null) => void;
+  setFilters: (filters: SearchFilterState) => void;
   search: () => Promise<void>;
   clear: () => void;
 }
@@ -25,34 +36,35 @@ interface SearchState {
 export const useSearchVM = create<SearchState>((set, get) => ({
   query: '',
   tab: 'products',
-  minCalories: null,
-  maxCalories: null,
+  filters: { ...DEFAULT_SEARCH_FILTERS },
   productResults: [],
   recipeResults: [],
   isLoading: false,
 
   setQuery: (q) => set({ query: q }),
   setTab: (tab) => set({ tab }),
-  setFilters: (min, max) => set({ minCalories: min, maxCalories: max }),
+  setFilters: (filters) => set({ filters }),
 
   search: async () => {
-    const { query, tab, minCalories, maxCalories } = get();
+    const { query, tab, filters } = get();
     if (query.trim().length < 2) {
       set({ productResults: [], recipeResults: [] });
       return;
     }
     set({ isLoading: true });
     try {
-      const filters = {
-        minCalories: minCalories ?? undefined,
-        maxCalories: maxCalories ?? undefined,
-      };
+      const apiFilters = toApiFilters(filters);
+      const restrictions = searchRestrictions(filters);
       if (tab === 'products') {
-        const results = await productApi.search(query, filters);
-        set({ productResults: results });
+        const results = await productApi.search(query, apiFilters);
+        set({
+          productResults: results.filter((p) => productMatchesRestrictions(p, restrictions)),
+        });
       } else {
-        const results = await recipeApi.searchPublicRecipes(query, filters);
-        set({ recipeResults: results });
+        const results = await recipeApi.searchPublicRecipes(query, apiFilters);
+        set({
+          recipeResults: results.filter((r) => recipeMatchesRestrictions(r, restrictions)),
+        });
       }
     } finally {
       set({ isLoading: false });
@@ -64,7 +76,6 @@ export const useSearchVM = create<SearchState>((set, get) => ({
       query: '',
       productResults: [],
       recipeResults: [],
-      minCalories: null,
-      maxCalories: null,
+      filters: { ...DEFAULT_SEARCH_FILTERS },
     }),
 }));

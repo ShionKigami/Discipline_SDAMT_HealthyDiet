@@ -6,6 +6,7 @@ import { usePlanVM } from '../../viewmodels/usePlanVM';
 import { useCalculatorVM } from '../../viewmodels/useCalculatorVM';
 import { Button } from '../../components/ui/Button';
 import { ContextLink } from '../../components/education/ContextLink';
+import { restrictionsFromExtra } from '../../constants/dietaryRestrictions';
 import { theme } from '../../constants/theme';
 
 export const PlanScreen = () => {
@@ -16,6 +17,7 @@ export const PlanScreen = () => {
   const isGenerating = usePlanVM((s) => s.isGenerating);
 
   const result = useCalculatorVM((s) => s.result);
+  const extra = useCalculatorVM((s) => s.extra);
   const loadFromProfile = useCalculatorVM((s) => s.loadFromProfile);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export const PlanScreen = () => {
 
   const handleGenerate = () => {
     const target = result?.calories ?? 2000;
-    void generate(target, exclusions);
+    void generate(target, exclusions, restrictionsFromExtra(extra));
   };
 
   return (
