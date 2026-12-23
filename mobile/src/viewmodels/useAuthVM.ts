@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { authApi } from '../services/api/authApi';
 import { authService, LocalUser } from '../services/auth/authService';
+import { getErrorMessage } from '../utils/errors';
 
 interface AuthState {
   user: LocalUser | null;
@@ -30,7 +31,7 @@ export const useAuthVM = create<AuthState>((set) => ({
       return true;
     } catch (e: any) {
       set({
-        error: e?.message ?? 'Ошибка входа',
+        error: getErrorMessage(e, 'Ошибка входа'),
         isLoading: false,
       });
       return false;
@@ -45,7 +46,7 @@ export const useAuthVM = create<AuthState>((set) => ({
       return true;
     } catch (e: any) {
       set({
-        error: e?.message ?? 'Ошибка регистрации',
+        error: getErrorMessage(e, 'Ошибка регистрации'),
         isLoading: false,
       });
       return false;

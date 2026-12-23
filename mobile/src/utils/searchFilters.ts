@@ -59,6 +59,18 @@ export const hasActiveFilters = (f: SearchFilterState): boolean =>
   f.dietTypes.length > 0 ||
   f.allergies.length > 0;
 
+export const countActiveFilters = (f: SearchFilterState): number => {
+  let count = 0;
+  if (f.minCalories !== null || f.maxCalories !== null) count += 1;
+  if (f.minProtein !== null || f.maxProtein !== null) count += 1;
+  if (f.minFat !== null || f.maxFat !== null) count += 1;
+  if (f.minCarbs !== null || f.maxCarbs !== null) count += 1;
+  if (f.brand.trim() !== '') count += 1;
+  if (f.sort !== 'default') count += 1;
+  count += f.dietTypes.length + f.allergies.length;
+  return count;
+};
+
 export const toApiFilters = (f: SearchFilterState): SearchFilters => ({
   minCalories: f.minCalories ?? undefined,
   maxCalories: f.maxCalories ?? undefined,

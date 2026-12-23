@@ -14,6 +14,7 @@ import {
   productMatchesRestrictions,
   recipeMatchesRestrictions,
 } from '../constants/dietaryRestrictions';
+import { getErrorMessage } from '../utils/errors';
 
 export type SearchTab = 'products' | 'recipes';
 export { hasActiveFilters };
@@ -25,6 +26,7 @@ interface SearchState {
   productResults: FoodModel[];
   recipeResults: RecipeModel[];
   isLoading: boolean;
+  error: string | null;
 
   setQuery: (q: string) => void;
   setTab: (tab: SearchTab) => void;
@@ -40,6 +42,7 @@ export const useSearchVM = create<SearchState>((set, get) => ({
   productResults: [],
   recipeResults: [],
   isLoading: false,
+  error: null,
 
   setQuery: (q) => set({ query: q }),
   setTab: (tab) => set({ tab }),
@@ -48,10 +51,10 @@ export const useSearchVM = create<SearchState>((set, get) => ({
   search: async () => {
     const { query, tab, filters } = get();
     if (query.trim().length < 2) {
-      set({ productResults: [], recipeResults: [] });
+      set({ productResults: [], recipeResults: [], error: null });
       return;
     }
-    set({ isLoading: true });
+    set({ isLoading: true, error: null });
     try {
       const apiFilters = toApiFilters(filters);
       const restrictions = searchRestrictions(filters);
@@ -66,6 +69,12 @@ export const useSearchVM = create<SearchState>((set, get) => ({
           recipeResults: results.filter((r) => recipeMatchesRestrictions(r, restrictions)),
         });
       }
+    } catch (e) {
+      set({
+        productResults: [],
+        recipeResults: [],
+        error: getErrorMessage(e, 'Не удалось выполнить поиск'),
+      });
     } finally {
       set({ isLoading: false });
     }
@@ -76,6 +85,7 @@ export const useSearchVM = create<SearchState>((set, get) => ({
       query: '',
       productResults: [],
       recipeResults: [],
+      error: null,
       filters: { ...DEFAULT_SEARCH_FILTERS },
     }),
 }));

@@ -12,6 +12,7 @@ interface CardProps {
   carbs: number;
   onPress?: () => void;
   selected?: boolean;
+  caloriesSuffix?: string;
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -23,13 +24,16 @@ export const Card: React.FC<CardProps> = ({
   carbs,
   onPress,
   selected = false,
+  caloriesSuffix = '',
 }) => {
   const content = (
     <View style={[styles.card, selected && styles.selected]}>
       <Text style={styles.title} numberOfLines={2}>{title}</Text>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       <View style={styles.row}>
-        <Text style={styles.calories}>{Math.round(calories)} ккал</Text>
+        <Text style={styles.calories}>
+          {Math.round(calories)} ккал{caloriesSuffix}
+        </Text>
         <Text style={styles.macros}>{formatMacros(protein, fat, carbs)}</Text>
       </View>
     </View>

@@ -1,11 +1,44 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ScrollView, Text, StyleSheet, View, TouchableOpacity } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 
 import { useAuthVM } from '../../viewmodels/useAuthVM';
 import { useCalculatorVM } from '../../viewmodels/useCalculatorVM';
 import { Button } from '../../components/ui/Button';
+import { confirmAction } from '../../utils/confirm';
 import { theme } from '../../constants/theme';
+
+interface MenuItem {
+  label: string;
+  screen: string;
+}
+
+const SECTIONS: Array<{ title: string; items: MenuItem[] }> = [
+  {
+    title: 'Питание',
+    items: [
+      { label: 'Калькулятор КБЖУ', screen: 'Calculator' },
+      { label: 'Мои нормы', screen: 'Norms' },
+    ],
+  },
+  {
+    title: 'Продукты и рецепты',
+    items: [
+      { label: 'Добавить продукт', screen: 'AddProduct' },
+      { label: 'Сканер штрих-кода', screen: 'Scanner' },
+      { label: 'Мои рецепты', screen: 'MyRecipes' },
+      { label: 'Создать рецепт', screen: 'CreateRecipe' },
+    ],
+  },
+  {
+    title: 'Обучение',
+    items: [{ label: 'Статьи и советы', screen: 'Education' }],
+  },
+  {
+    title: 'Аккаунт',
+    items: [{ label: 'Редактировать профиль', screen: 'EditProfile' }],
+  },
+];
 
 export const ProfileScreen = () => {
   const navigation = useNavigation<any>();
@@ -20,16 +53,14 @@ export const ProfileScreen = () => {
     }, [result, loadFromProfile])
   );
 
-  const menu = [
-    { label: 'Редактировать профиль', screen: 'EditProfile' },
-    { label: 'Обучение', screen: 'Education' },
-    { label: 'Калькулятор КБЖУ', screen: 'Calculator' },
-    { label: 'Мои нормы', screen: 'Norms' },
-    { label: 'Добавить продукт', screen: 'AddProduct' },
-    { label: 'Сканер штрих-кода', screen: 'Scanner' },
-    { label: 'Мои рецепты', screen: 'MyRecipes' },
-    { label: 'Создать рецепт', screen: 'CreateRecipe' },
-  ];
+  const handleLogout = () => {
+    confirmAction(
+      'Выйти из аккаунта?',
+      'Потребуется снова войти с email и паролем.',
+      'Выйти',
+      () => void logout()
+    );
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -44,18 +75,28 @@ export const ProfileScreen = () => {
         )}
       </View>
 
-      {menu.map((item) => (
-        <TouchableOpacity
-          key={item.screen}
-          style={styles.menuItem}
-          onPress={() => navigation.navigate(item.screen)}
-        >
-          <Text style={styles.menuLabel}>{item.label}</Text>
-          <Text style={styles.menuArrow}>{'>'}</Text>
-        </TouchableOpacity>
+      {SECTIONS.map((section) => (
+        <View key={section.title} style={styles.section}>
+          <Text style={styles.sectionTitle}>{section.title}</Text>
+          <View style={styles.sectionCard}>
+            {section.items.map((item, idx) => (
+              <TouchableOpacity
+                key={item.screen}
+                style={[styles.menuItem, idx > 0 && styles.menuItemBorder]}
+                onPress={() => navigation.navigate(item.screen)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.menuLabel}>{item.label}</Text>
+                <Text style={styles.menuArrow}>{'>'}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
       ))}
 
-      <Button title="Выйти" variant="secondary" onPress={() => void logout()} />
+      <View style={styles.logoutWrap}>
+        <Button title="Выйти" variant="secondary" onPress={handleLogout} />
+      </View>
     </ScrollView>
   );
 };
@@ -70,7 +111,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.card,
     padding: theme.spacing.m,
     borderRadius: theme.radius.m,
-    marginBottom: theme.spacing.m,
+    marginBottom: theme.spacing.s,
   },
   email: {
     fontSize: theme.fontSize.l,
@@ -87,14 +128,31 @@ const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     marginTop: theme.spacing.xs,
   },
+  section: {
+    marginTop: theme.spacing.s,
+  },
+  sectionTitle: {
+    fontSize: theme.fontSize.s,
+    color: theme.colors.textLight,
+    textTransform: 'uppercase',
+    marginBottom: theme.spacing.xs,
+    marginLeft: theme.spacing.xs,
+  },
+  sectionCard: {
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.m,
+    overflow: 'hidden',
+  },
   menuItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: theme.colors.card,
-    padding: theme.spacing.m,
-    borderRadius: theme.radius.s,
-    marginBottom: theme.spacing.s,
+    paddingHorizontal: theme.spacing.m,
+    paddingVertical: theme.spacing.m - 2,
+  },
+  menuItemBorder: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
   },
   menuLabel: {
     fontSize: theme.fontSize.m,
@@ -103,5 +161,9 @@ const styles = StyleSheet.create({
   menuArrow: {
     fontSize: theme.fontSize.l,
     color: theme.colors.textLight,
+  },
+  logoutWrap: {
+    marginTop: theme.spacing.l,
+    marginBottom: theme.spacing.l,
   },
 });

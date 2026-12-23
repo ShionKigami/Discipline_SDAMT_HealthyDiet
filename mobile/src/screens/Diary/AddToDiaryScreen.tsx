@@ -6,6 +6,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 
@@ -67,7 +69,11 @@ export const AddToDiaryScreen = () => {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>{item.name}</Text>
       <Text style={styles.subtitle}>
         {Math.round(item.calories)} ккал / 100 г
@@ -108,11 +114,16 @@ export const AddToDiaryScreen = () => {
         onPress={handleAdd}
         isLoading={isSaving}
       />
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+    backgroundColor: theme.colors.bg,
+  },
   container: {
     padding: theme.spacing.m,
     backgroundColor: theme.colors.bg,

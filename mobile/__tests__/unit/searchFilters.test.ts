@@ -1,4 +1,5 @@
 import {
+  countActiveFilters,
   DEFAULT_SEARCH_FILTERS,
   hasActiveFilters,
   matchesRanges,
@@ -23,6 +24,21 @@ describe('searchFilters', () => {
     expect(hasActiveFilters({ ...DEFAULT_SEARCH_FILTERS, sort: 'protein_desc' })).toBe(true);
     expect(hasActiveFilters({ ...DEFAULT_SEARCH_FILTERS, dietTypes: ['vegetarian'] })).toBe(true);
     expect(hasActiveFilters({ ...DEFAULT_SEARCH_FILTERS, allergies: ['milk'] })).toBe(true);
+  });
+
+  it('countActiveFilters считает активные группы фильтров и выбранные чипсы', () => {
+    expect(countActiveFilters(DEFAULT_SEARCH_FILTERS)).toBe(0);
+    expect(
+      countActiveFilters({
+        ...DEFAULT_SEARCH_FILTERS,
+        minCalories: 100,
+        maxCalories: 300,
+        brand: 'Активиа',
+        sort: 'protein_desc',
+        dietTypes: ['vegetarian', 'vegan'],
+        allergies: ['milk'],
+      })
+    ).toBe(6);
   });
 
   it('toApiFilters убирает пустые значения и default-сортировку', () => {

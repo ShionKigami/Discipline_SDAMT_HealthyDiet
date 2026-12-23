@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSearchVM, SearchTab, hasActiveFilters } from '../../viewmodels/useSearchVM';
 import { Card } from '../../components/ui/Card';
 import { FiltersModal } from './FiltersModal';
+import { countActiveFilters } from '../../utils/searchFilters';
 import { theme } from '../../constants/theme';
 
 export const SearchScreen = () => {
@@ -21,6 +22,7 @@ export const SearchScreen = () => {
   const productResults = useSearchVM((s) => s.productResults);
   const recipeResults = useSearchVM((s) => s.recipeResults);
   const isLoading = useSearchVM((s) => s.isLoading);
+  const error = useSearchVM((s) => s.error);
   const filters = useSearchVM((s) => s.filters);
   const setQuery = useSearchVM((s) => s.setQuery);
   const setTab = useSearchVM((s) => s.setTab);
@@ -44,6 +46,7 @@ export const SearchScreen = () => {
 
   const results = tab === 'products' ? productResults : recipeResults;
   const hasFilters = hasActiveFilters(filters);
+  const filtersCount = countActiveFilters(filters);
 
   return (
     <View style={styles.container}>
@@ -53,6 +56,9 @@ export const SearchScreen = () => {
         value={query}
         onChangeText={handleQuery}
         placeholderTextColor={theme.colors.textLight}
+        onSubmitEditing={() => void search()}
+        returnKeyType="search"
+        accessibilityLabel="Поиск по названию"
       />
 
       <View style={styles.tabsRow}>
@@ -75,14 +81,30 @@ export const SearchScreen = () => {
         <TouchableOpacity
           style={[styles.filterBtn, hasFilters && styles.filterBtnActive]}
           onPress={() => setFiltersVisible(true)}
+          accessibilityLabel="Открыть фильтры"
         >
-          <Text style={styles.filterText}>Фильтры{hasFilters ? ' *' : ''}</Text>
+          <Text style={styles.filterText}>
+            Фильтры{hasFilters ? ' (' + filtersCount + ')' : ''}
+          </Text>
         </TouchableOpacity>
       </View>
 
       {isLoading && <Text style={styles.infoText}>Поиск...</Text>}
 
-      <ScrollView style={styles.results}>
+      {error && !isLoading ? (
+        <View style={styles.errorCard}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity onPress={() => void search()} accessibilityRole="button">
+            <Text style={styles.retryText}>Повторить</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <ScrollView style={styles.results} keyboardShouldPersistTaps="handled">
+        {!isLoading && !error && results.length > 0 ? (
+          <Text style={styles.unitHint}>КБЖУ на 100 г</Text>
+        ) : null}
+
         {results.map((item: any) => (
           <Card
             key={item.id}
@@ -92,6 +114,7 @@ export const SearchScreen = () => {
             protein={item.protein}
             fat={item.fat}
             carbs={item.carbs}
+            caloriesSuffix=" / 100 г"
             onPress={() => {
               if (tab === 'products') {
                 navigation.navigate('AddToDiary', { product: item });
@@ -102,8 +125,12 @@ export const SearchScreen = () => {
           />
         ))}
 
-        {!isLoading && query.trim().length >= 2 && results.length === 0 && (
-          <Text style={styles.emptyText}>Ничего не найдено</Text>
+        {!isLoading && !error && query.trim().length >= 2 && results.length === 0 && (
+          <Text style={styles.emptyText}>
+            {hasFilters
+              ? 'Ничего не найдено. Попробуйте изменить запрос или сбросить фильтры.'
+              : 'Ничего не найдено'}
+          </Text>
         )}
         {query.trim().length < 2 && (
           <Text style={styles.emptyText}>Введите минимум 2 символа</Text>
@@ -181,6 +208,27 @@ const styles = StyleSheet.create({
     fontSize: theme.fontSize.m,
     color: theme.colors.textMuted,
     marginBottom: theme.spacing.s,
+  },
+  errorCard: {
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.s,
+    padding: theme.spacing.m,
+    marginBottom: theme.spacing.s,
+  },
+  errorText: {
+    fontSize: theme.fontSize.m,
+    color: theme.colors.error,
+  },
+  retryText: {
+    marginTop: theme.spacing.s,
+    fontSize: theme.fontSize.m,
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  unitHint: {
+    fontSize: theme.fontSize.s,
+    color: theme.colors.textLight,
+    marginBottom: theme.spacing.xs,
   },
   emptyText: {
     fontSize: theme.fontSize.m,
