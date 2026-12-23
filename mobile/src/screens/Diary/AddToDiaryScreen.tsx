@@ -15,6 +15,7 @@ import { useDiaryVM } from '../../viewmodels/useDiaryVM';
 import { Button } from '../../components/ui/Button';
 import { formatDate } from '../../utils/formatters';
 import { sanitizeNumeric } from '../../utils/validators';
+import { getErrorMessage } from '../../utils/errors';
 import { theme } from '../../constants/theme';
 
 const MEALS: Array<{ key: string; label: string }> = [
@@ -38,14 +39,20 @@ export const AddToDiaryScreen = () => {
   const [weight, setWeight] = useState('100');
   const [mealType, setMealType] = useState('snack');
   const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleWeightChange = (value: string) => {
+    setError(null);
     setWeight(sanitizeNumeric(value.replace(',', '.')));
   };
 
   const handleAdd = async () => {
     const w = Number(weight);
-    if (!isFinite(w) || w <= 0) return;
+    if (!weight.trim() || !isFinite(w) || w <= 0) {
+      setError('Укажите вес больше 0');
+      return;
+    }
+    setError(null);
     setIsSaving(true);
     try {
       const today = formatDate(new Date());
@@ -55,6 +62,8 @@ export const AddToDiaryScreen = () => {
         await addRecipe(recipe, w, today, mealType);
       }
       navigation.popToTop();
+    } catch (e) {
+      setError(getErrorMessage(e, 'Не удалось добавить запись в дневник'));
     } finally {
       setIsSaving(false);
     }
@@ -95,6 +104,7 @@ export const AddToDiaryScreen = () => {
         onSubmitEditing={handleAdd}
         accessibilityLabel="Вес в граммах"
       />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Text style={styles.label}>Приём пищи</Text>
       <View style={styles.chipsRow}>
@@ -181,5 +191,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryLight,
     borderWidth: 1,
     borderColor: theme.colors.primary,
+  },
+  error: {
+    color: theme.colors.error,
+    fontSize: theme.fontSize.m,
+    textAlign: 'center',
+    marginBottom: theme.spacing.s,
   },
 });

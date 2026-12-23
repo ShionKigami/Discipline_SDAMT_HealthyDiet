@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
   Text,
@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useCalculatorVM } from '../../viewmodels/useCalculatorVM';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { getErrorMessage } from '../../utils/errors';
 import { theme } from '../../constants/theme';
 import { ACTIVITY_LABELS, GOAL_LABELS } from '../../constants/labels';
 import { ActivityLevel, Gender, Goal } from '../../types';
@@ -22,14 +23,20 @@ export const EditProfileScreen = () => {
   const calculate = useCalculatorVM((s) => s.calculate);
   const loadFromProfile = useCalculatorVM((s) => s.loadFromProfile);
   const isSaving = useCalculatorVM((s) => s.isSaving);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadFromProfile();
   }, [loadFromProfile]);
 
   const handleSave = async () => {
-    await calculate();
-    navigation.goBack();
+    setError(null);
+    try {
+      await calculate();
+      navigation.goBack();
+    } catch (e) {
+      setError(getErrorMessage(e, 'Не удалось сохранить профиль'));
+    }
   };
 
   const activityEntries = Object.entries(ActivityLevel).filter(([k]) =>
@@ -99,6 +106,8 @@ export const EditProfileScreen = () => {
         ))}
       </View>
 
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
       <Button title="Сохранить и пересчитать" onPress={handleSave} isLoading={isSaving} />
     </ScrollView>
   );
@@ -133,5 +142,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryLight,
     borderWidth: 1,
     borderColor: theme.colors.primary,
+  },
+  error: {
+    color: theme.colors.error,
+    fontSize: theme.fontSize.m,
+    textAlign: 'center',
+    marginBottom: theme.spacing.s,
   },
 });

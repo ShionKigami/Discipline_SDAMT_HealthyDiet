@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -30,11 +30,17 @@ export const SearchScreen = () => {
 
   const [filtersVisible, setFiltersVisible] = useState(false);
 
-  const handleQuery = async (text: string) => {
+  useEffect(() => {
+    const trimmed = query.trim();
+    const delay = trimmed.length >= 2 ? 350 : 0;
+    const timer = setTimeout(() => {
+      void search();
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [query, search]);
+
+  const handleQuery = (text: string) => {
     setQuery(text);
-    if (text.trim().length >= 2) {
-      await search();
-    }
   };
 
   const handleTab = async (next: SearchTab) => {

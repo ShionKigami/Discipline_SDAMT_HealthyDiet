@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { database } from '../database';
 import { FoodModel } from '../database/models/FoodModel';
 import { productApi, DuplicateCheckResult } from '../services/api/productApi';
+import { syncDatabase } from '../database/sync/sync';
 
 interface ProductState {
   isSaving: boolean;
@@ -46,6 +47,7 @@ export const useProductVM = create<ProductState>((set) => ({
           p.createdAt = Date.now();
         });
       });
+      void syncDatabase();
       return created;
     } finally {
       set({ isSaving: false });
